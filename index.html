@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>回答入力</title>
+<script src="js/curse.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Yuji+Boku&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="stage" class="stage">
+  <main class="card">
+    <p class="eyebrow">ANSWER</p>
+    <h1 id="title" class="title">答えを入力してください</h1>
+    <form id="answer-form" autocomplete="off">
+      <input id="answer" type="text" placeholder="ひらがなで入力" enterkeyhint="go" aria-label="答え" autocapitalize="off" spellcheck="false">
+      <button type="submit">回答する</button>
+    </form>
+    <p id="message" class="message" aria-live="polite"></p>
+  </main>
+  <svg id="cracks" class="cracks" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg>
+</div>
+<div id="abyss" class="abyss" aria-live="polite"></div>
+<!-- ホラー用フォントを先に読み込んでおく -->
+<span style="font-family:'Yuji Boku';position:absolute;opacity:0;pointer-events:none">見ツケタモウ遅イ幕ハ上ガッタコタエヲイレロ</span>
+<script src="js/answers.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

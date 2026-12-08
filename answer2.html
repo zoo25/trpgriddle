@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>正解</title>
+<script src="js/curse.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Yuji+Boku&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="page">
+  <main class="card">
+    <p class="eyebrow" style="text-align:center">CORRECT</p>
+    <h1 class="title">正解</h1>
+    <div class="body-text">
+      <p>（仮）ここに、答え2を入力したときに見せる文章が入ります。</p>
+      <p>下のボタンで音声が流れます。</p>
+    </div>
+
+    <!-- 音声ファイルを差し替えるときは audio/sample.wav を置き換える（mp3でも可。そのときは src も変える） -->
+    <audio id="voice" src="audio/sample.wav" preload="auto"></audio>
+    <div class="player">
+      <button id="play" class="play-btn" type="button" aria-label="再生">
+        <svg id="icon-play" viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z"/></svg>
+        <svg id="icon-pause" viewBox="0 0 24 24" style="display:none"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>
+      </button>
+      <div class="progress"><div id="bar"></div></div>
+      <p id="label" class="player-label">タップで再生</p>
+    </div>
+
+    <a class="back" href="index.html">← 回答ページへ戻る</a>
+  </main>
+</div>
+<script>
+(function () {
+  var audio = document.getElementById('voice');
+  var btn = document.getElementById('play');
+  var bar = document.getElementById('bar');
+  var label = document.getElementById('label');
+  var iPlay = document.getElementById('icon-play');
+  var iPause = document.getElementById('icon-pause');
+
+  function setState(playing) {
+    iPlay.style.display = playing ? 'none' : '';
+    iPause.style.display = playing ? '' : 'none';
+    btn.setAttribute('aria-label', playing ? '一時停止' : '再生');
+    label.textContent = playing ? '再生中…' : 'タップで再生';
+  }
+  btn.addEventListener('click', function () {
+    if (audio.paused) {
+      var p = audio.play();
+      if (p && p.catch) p.catch(function () { label.textContent = '再生できませんでした。もう一度タップしてください'; });
+    } else {
+      audio.pause();
+    }
+  });
+  audio.addEventListener('play', function () { setState(true); });
+  audio.addEventListener('pause', function () { setState(false); });
+  audio.addEventListener('ended', function () { audio.currentTime = 0; bar.style.width = '0'; setState(false); label.textContent = 'もう一度聞く'; });
+  audio.addEventListener('timeupdate', function () {
+    if (audio.duration) bar.style.width = (audio.currentTime / audio.duration * 100) + '%';
+  });
+})();
+</script>
+</body>
+</html>

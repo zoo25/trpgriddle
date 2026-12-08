@@ -1,0 +1,205 @@
+:root {
+  --bg: #f4f1ea;
+  --ink: #2a2724;
+  --muted: #8a847b;
+  --line: #d9d3c7;
+  --field: #ffffff;
+  --horror-font: "Yuji Boku", "Hiragino Mincho ProN", serif;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body {
+  font-family: "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  overflow-x: hidden;
+}
+
+/* ---------- トップ ---------- */
+.stage {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: var(--bg);
+  overflow: hidden;
+  z-index: 0;
+}
+.stage-clone { position: absolute; }
+.card { width: 100%; max-width: 380px; text-align: center; position: relative; }
+.eyebrow { font-size: 12px; letter-spacing: .35em; color: var(--muted); margin-bottom: 12px; }
+.title { font-size: 21px; font-weight: 600; letter-spacing: .06em; margin-bottom: 28px; min-height: 1.5em; }
+
+form { display: flex; flex-direction: column; gap: 12px; }
+input {
+  font-size: 18px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--field);
+  color: var(--ink);
+  text-align: center;
+  outline: none;
+  -webkit-appearance: none;
+  appearance: none;
+}
+input:focus { border-color: var(--ink); }
+input.shake { animation: shake .35s; }
+button, .btn {
+  font: inherit;
+  font-size: 16px;
+  padding: 14px;
+  border: none;
+  border-radius: 10px;
+  background: var(--ink);
+  color: var(--bg);
+  font-weight: 600;
+  letter-spacing: .12em;
+  cursor: pointer;
+}
+button:active, .btn:active { transform: scale(.98); }
+.message { min-height: 1.6em; margin-top: 18px; font-size: 14px; color: var(--muted); }
+.message.show { animation: fadein .4s ease-out; }
+
+@keyframes fadein { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@keyframes shake {
+  20% { transform: translateX(-6px); } 40% { transform: translateX(6px); }
+  60% { transform: translateX(-4px); } 80% { transform: translateX(3px); }
+}
+
+/* ---------- ホラー演出 ---------- */
+body.glitching .stage { animation: flicker .16s steps(2) infinite; }
+body.glitching .card { animation: jitter .1s steps(2) infinite; }
+body.glitching .title,
+body.broken .title {
+  font-family: var(--horror-font);
+  font-size: 34px;
+  color: #8b0d0d;
+  text-shadow: 2px 0 rgba(255, 0, 0, .55), -2px 0 rgba(0, 200, 255, .35);
+}
+body.glitching-hard .stage { animation: flicker-hard .12s steps(2) infinite; }
+body.glitching-hard .card { animation: jitter-hard .08s steps(2) infinite; }
+body.broken .stage { background: #b8a58c; }
+body.broken .card { filter: sepia(.5) saturate(2) hue-rotate(-25deg) brightness(.78) contrast(1.15); }
+
+@keyframes flicker {
+  0% { background: var(--bg); }
+  50% { background: #e7dccb; }
+}
+@keyframes flicker-hard {
+  0% { background: #d9c9b4; filter: none; }
+  50% { background: #1a0505; filter: invert(1) hue-rotate(160deg); }
+}
+@keyframes jitter {
+  0% { transform: translate(1px, -1px) skewX(1deg); }
+  50% { transform: translate(-2px, 1px) skewX(-2deg); }
+}
+@keyframes jitter-hard {
+  0% { transform: translate(4px, -3px) skewX(6deg) scale(1.02); }
+  50% { transform: translate(-5px, 2px) skewX(-8deg) scale(.98); }
+}
+
+.cracks { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.crack-shadow { fill: none; stroke: rgba(0, 0, 0, .55); stroke-width: 3.2; stroke-linejoin: round; stroke-linecap: round; }
+.crack-line { fill: none; stroke: rgba(255, 255, 255, .9); stroke-width: 1.1; stroke-linejoin: round; stroke-linecap: round; }
+.impact {
+  position: absolute; width: 90px; height: 90px; margin: -45px 0 0 -45px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, .7), rgba(255, 255, 255, 0) 70%);
+  pointer-events: none; animation: impact .5s ease-out forwards;
+}
+@keyframes impact { from { transform: scale(.3); opacity: 1; } to { transform: scale(1.4); opacity: 0; } }
+
+.shard { position: fixed; inset: 0; z-index: 2; will-change: transform; pointer-events: none; }
+.flash { position: fixed; inset: 0; z-index: 3; background: #fff; pointer-events: none; animation: flash .35s ease-out forwards; }
+@keyframes flash { from { opacity: .8; } to { opacity: 0; } }
+
+.abyss {
+  position: fixed; inset: 0; z-index: 1;
+  display: none; flex-direction: column; align-items: center; justify-content: center; gap: 22px;
+  background: radial-gradient(ellipse at center, #2b0505 0%, #0a0000 60%, #000 100%);
+  overflow: hidden;
+}
+.abyss.show { display: flex; }
+.abyss::before, .cursed body::before, .horror-page::before {
+  content: ""; position: fixed; inset: -50%; pointer-events: none;
+  background-image: repeating-radial-gradient(circle at 17% 32%, rgba(255,255,255,.04) 0 1px, transparent 1px 3px);
+  animation: grain .3s steps(3) infinite;
+}
+.abyss-line {
+  font-family: var(--horror-font);
+  font-size: clamp(30px, 10vw, 46px);
+  color: #b31212;
+  letter-spacing: .15em;
+  text-shadow: 0 0 14px rgba(200, 0, 0, .6);
+  animation: rise 1s ease-out both, tremble .14s steps(2) infinite;
+}
+@keyframes rise { from { opacity: 0; filter: blur(8px); transform: scale(1.3); } to { opacity: 1; filter: none; transform: none; } }
+@keyframes tremble { 0% { translate: 1px 0; } 50% { translate: -1px 1px; } }
+@keyframes grain { 0% { transform: translate(0, 0); } 33% { transform: translate(-3%, 2%); } 66% { transform: translate(2%, -3%); } }
+
+/* ---------- ふつうのページ（答えごと） ---------- */
+.page {
+  min-height: 100vh; min-height: 100dvh;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 40px 24px;
+}
+.page .card { text-align: left; }
+.page .title { text-align: center; }
+.body-text { font-size: 15px; line-height: 1.9; }
+.body-text p + p { margin-top: 1em; }
+.back { display: block; margin-top: 36px; text-align: center; font-size: 13px; color: var(--muted); text-decoration: none; }
+
+/* 音声 */
+.player { margin-top: 28px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.play-btn {
+  width: 84px; height: 84px; border-radius: 50%; padding: 0;
+  display: flex; align-items: center; justify-content: center;
+}
+.play-btn svg { width: 30px; height: 30px; fill: currentColor; }
+.progress { width: 100%; height: 3px; background: var(--line); border-radius: 2px; overflow: hidden; }
+.progress > div { height: 100%; width: 0; background: var(--ink); }
+.player-label { font-size: 12px; color: var(--muted); letter-spacing: .1em; }
+
+/* ---------- ホラーのページ ---------- */
+.horror-page {
+  --ink: #c9b4b4; --muted: #6e4c4c;
+  background: radial-gradient(ellipse at center, #1c0303 0%, #070000 70%, #000 100%);
+  color: var(--ink);
+  font-family: var(--horror-font);
+}
+.horror-page .card { text-align: center; position: relative; z-index: 1; }
+.horror-title {
+  font-size: clamp(40px, 14vw, 64px); color: #b31212; letter-spacing: .2em;
+  text-shadow: 0 0 18px rgba(200, 0, 0, .55);
+  animation: tremble .14s steps(2) infinite, blink 5s infinite;
+}
+.horror-text { margin-top: 32px; font-size: 18px; line-height: 2.2; letter-spacing: .08em; }
+.horror-text p { opacity: 0; animation: rise 1.6s ease-out forwards; }
+.horror-text p:nth-child(2) { animation-delay: 1.2s; }
+.horror-text p:nth-child(3) { animation-delay: 2.4s; }
+.horror-text p:nth-child(4) { animation-delay: 3.6s; }
+.horror-page .back { color: #4a2a2a; font-family: var(--horror-font); }
+@keyframes blink { 0%, 92%, 100% { opacity: 1; } 93% { opacity: .1; } 95% { opacity: .9; } 96% { opacity: .2; } }
+
+/* ---------- 演出を見たあと（全ページ） ---------- */
+.cursed {
+  --bg: #0e0808; --ink: #cdbcbc; --muted: #7d5a5a; --line: #3d2323; --field: #160c0c;
+}
+.cursed body::after {
+  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 5;
+  background: radial-gradient(ellipse at center, transparent 35%, rgba(0, 0, 0, .8));
+}
+.cursed .title, .cursed .page .title {
+  font-family: var(--horror-font); font-size: 30px; color: #a81414;
+  text-shadow: 0 0 12px rgba(180, 0, 0, .5);
+  animation: blink 4s infinite;
+}
+.cursed .eyebrow { color: #5a2a2a; }
+.cursed button, .cursed .btn { background: #5c0a0a; color: #f0dada; }
+.cursed .message { color: #a33; font-family: var(--horror-font); font-size: 18px; }
+.cursed .body-text { font-family: var(--horror-font); }
