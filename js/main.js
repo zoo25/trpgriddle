@@ -3,21 +3,24 @@
 
   var CFG = window.NAZO_CONFIG;
   var $ = function (s) { return document.querySelector(s); };
-  var form = $('#answer-form');
-  var input = $('#answer');
-  var msg = $('#message');
-  var title = $('#title');
   var stage = $('#stage');
+  var title = $('#title');
   var cracksSvg = $('#cracks');
   var abyss = $('#abyss');
+  var ocForm = $('#oc-form'), ocInput = $('#oc'), ocMsg = $('#oc-msg');
+  var keyForm = $('#key-form'), keyInput = $('#key'), keyMsg = $('#key-msg');
+  var clueCode = $('#clue-code'), clueText = $('#clue-text');
+  var subtitle = $('#subtitle'), bars = $('#bars');
+  var current = null;
   var locked = false;
 
-  if (NazoCurse.isCursed()) {
-    title.textContent = CFG.cursed.title;
-    input.placeholder = CFG.cursed.placeholder;
-  }
+  // ---------- 共通 ----------
+  function cursed() { return NazoCurse.isCursed(); }
+  function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+  function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function rand(a, b) { return a + Math.random() * (b - a); }
+  function vibrate(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
 
-  // ---------- 判定 ----------
   function normalize(s) {
     return (s || '')
       .normalize('NFKC')
@@ -26,52 +29,172 @@
       .replace(/[ァ-ヶ]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0x60); });
   }
 
-  function findAnswer(value) {
-    var v = normalize(value);
-    for (var i = 0; i < CFG.answers.length; i++) {
-      var a = CFG.answers[i];
-      for (var j = 0; j < a.keys.length; j++) {
-        if (normalize(a.keys[j]) === v) return a;
-      }
-    }
-    return null;
+  function showMsg(el, text) {
+    el.classList.remove('show');
+    void el.offsetWidth;
+    el.textContent = text;
+    el.classList.add('show');
+  }
+  function shakeEl(el) {
+    el.classList.remove('shake');
+    void el.offsetWidth;
+    el.classList.add('shake');
   }
 
-  function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
-
-  function showMsg(text) {
-    msg.classList.remove('show');
-    void msg.offsetWidth;
-    msg.textContent = text;
-    msg.classList.add('show');
+  function show(name) {
+    document.querySelectorAll('.view').forEach(function (v) {
+      v.classList.toggle('active', v.id === 'view-' + name);
+    });
+    ocMsg.textContent = '';
+    keyMsg.textContent = '';
   }
-
-  form.addEventListener('submit', function (e) {
-    e.preventDefault();
-    if (locked) return;
-    if (!normalize(input.value)) { showMsg(CFG.messages.empty); return; }
-
-    var hit = findAnswer(input.value);
-    if (!hit) {
-      showMsg(pick(NazoCurse.isCursed() ? CFG.cursed.wrong : CFG.messages.wrong));
-      input.classList.remove('shake');
-      void input.offsetWidth;
-      input.classList.add('shake');
-      return;
-    }
-    locked = true;
-    if (hit.horror && !NazoCurse.isCursed()) {
-      runHorror(hit);
-    } else {
-      location.href = hit.page;
-    }
+  document.querySelectorAll('[data-go]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      if (locked) return;
+      stopVoice();
+      show(b.getAttribute('data-go'));
+    });
   });
 
-  // ---------- ホラー演出 ----------
-  function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
-  function rand(a, b) { return a + Math.random() * (b - a); }
-  function vibrate(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
+  var sfxInst = null;
+  function sfx() {
+    if (!sfxInst) sfxInst = createSfx();
+    return sfxInst;
+  }
 
+  // 顕現のあと、タイトルがときどき化ける
+  (function titleGlitch() {
+    setTimeout(function () {
+      if (cursed() && !locked && document.body.className.indexOf('broken') < 0) {
+        var orig = 'オカルト装置';
+        scramble(title, CFG.cursed.glitchTitle, 350).then(function () {
+          return wait(500);
+        }).then(function () {
+          if (!locked) title.textContent = orig;
+        });
+      }
+      titleGlitch();
+    }, rand(3500, 7000));
+  })();
+
+  // ---------- OC番号 ----------
+  ocForm.addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (locked) return;
+    var code = (ocInput.value || '').normalize('NFKC').replace(/\D/g, '');
+    var entry = CFG.codes[code];
+    if (!entry) {
+      showMsg(ocMsg, code ? pick(cursed() ? CFG.cursed.ocWrong : CFG.messages.ocWrong) : 'OC番号を入力してください');
+      shakeEl(ocInput);
+      return;
+    }
+    current = entry;
+    ocInput.value = '';
+    ocInput.blur();
+    clueCode.textContent = 'OC-' + code;
+    clueText.textContent = entry.clue;
+    keyInput.value = '';
+    show('clue');
+  });
+
+  // ---------- キーワード ----------
+  keyForm.addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (locked || !current) return;
+    var v = normalize(keyInput.value);
+    if (!v) { showMsg(keyMsg, 'キーワードを入力してください'); return; }
+    var ok = current.keys.some(function (k) { return normalize(k) === v; });
+    if (!ok) {
+      showMsg(keyMsg, pick(cursed() ? CFG.cursed.keyWrong : CFG.messages.keyWrong));
+      shakeEl(keyInput);
+      return;
+    }
+    keyInput.blur();
+    if (current.result === 'hastur') runHastur();
+    else if (current.result === 'voice') { show('voice'); playVoice(); }
+    else if (current.result === 'clear') runClear();
+  });
+
+  // ---------- 謎の男の声 ----------
+  var stopRadio = null, voiceAudio = null;
+
+  function voiceStart() {
+    subtitle.textContent = '';
+    subtitle.classList.remove('show');
+    bars.classList.add('on');
+    var s = sfx();
+    if (s) stopRadio = s.radio();
+  }
+  function voiceDone() {
+    bars.classList.remove('on');
+    if (stopRadio) { stopRadio(); stopRadio = null; }
+    if (CFG.voice.showSubtitle) {
+      subtitle.textContent = '「' + CFG.voice.text + '」';
+      subtitle.classList.add('show');
+    }
+  }
+  function stopVoice() {
+    try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {}
+    if (voiceAudio) { voiceAudio.pause(); voiceAudio = null; }
+    bars.classList.remove('on');
+    if (stopRadio) { stopRadio(); stopRadio = null; }
+  }
+
+  function speak() {
+    if (!('speechSynthesis' in window)) { setTimeout(voiceDone, 1500); return; }
+    speechSynthesis.cancel();
+    var u = new SpeechSynthesisUtterance(CFG.voice.text);
+    u.lang = 'ja-JP';
+    u.pitch = 0.1;
+    u.rate = 0.7;
+    u.volume = 1;
+    var ja = (speechSynthesis.getVoices() || []).filter(function (x) { return /^ja/i.test(x.lang); });
+    if (ja.length) u.voice = ja[0];
+    u.onend = voiceDone;
+    u.onerror = voiceDone;
+    speechSynthesis.speak(u);
+  }
+
+  // 「入力」「もう一度聞く」のタップの中で呼ぶ（スマホはタップなしで音を出せないため）
+  function playVoice() {
+    stopVoice();
+    voiceStart();
+    if (CFG.voice.file) {
+      voiceAudio = new Audio(CFG.voice.file);
+      voiceAudio.onended = voiceDone;
+      var p = voiceAudio.play();
+      if (p && p.catch) p.catch(function () { voiceDone(); });
+    } else {
+      speak();
+    }
+  }
+  $('#replay').addEventListener('click', playVoice);
+  if (window.speechSynthesis && speechSynthesis.getVoices) speechSynthesis.getVoices();
+
+  // ---------- クリア ----------
+  async function runClear() {
+    locked = true;
+    var s = sfx();
+    var wasCursed = cursed();
+    NazoCurse.clear();
+    if (wasCursed) {
+      document.body.classList.add('cleansing');
+      await wait(700);
+      document.documentElement.classList.remove('cursed');
+      await wait(300);
+    } else {
+      document.documentElement.classList.remove('cursed');
+    }
+    title.textContent = 'オカルト装置';
+    show('clear');
+    if (s) s.chime();
+    vibrate(80);
+    await wait(1200);
+    document.body.classList.remove('cleansing');
+    locked = false;
+  }
+
+  // ---------- ハスター顕現 ----------
   function scramble(el, finalText, duration) {
     var pool = '黄王印呪死見憑影幕ヲヌゝ〆¿§†‡░▒';
     var start = performance.now();
@@ -90,18 +213,18 @@
     });
   }
 
-  async function runHorror(entry) {
-    input.blur();
-    input.setAttribute('value', input.value);
+  async function runHastur() {
+    locked = true;
+    keyInput.setAttribute('value', keyInput.value);
     NazoCurse.set();
-    var sfx = createSfx();
-    if (sfx) sfx.drone();
+    var s = sfx();
+    if (s) s.drone();
     vibrate([60, 40, 100]);
 
     // 1. 画面がおかしくなる
-    msg.textContent = '';
+    keyMsg.textContent = '';
     document.body.classList.add('glitching');
-    scramble(title, CFG.horror.title, 1300);
+    scramble(title, CFG.hastur.title, 1300);
     await wait(700);
     document.body.classList.add('glitching-hard');
     await wait(700);
@@ -111,30 +234,44 @@
     document.body.classList.add('broken');
     var geo = makeGeometry();
     drawCracks(geo);
-    if (sfx) sfx.crack();
+    if (s) s.crack();
     vibrate(180);
     await wait(1300);
 
     // 3. 割れて落ちる
     abyss.classList.add('show');
     shatter(geo);
-    if (sfx) sfx.shatter();
+    if (s) s.shatter();
     vibrate([300, 60, 200]);
     await wait(900);
 
-    // 4. 不気味な文字
-    var lines = CFG.horror.lines;
+    // 4. 言葉
+    var box = $('#abyss-lines');
+    var lines = CFG.hastur.lines;
     for (var i = 0; i < lines.length; i++) {
       var p = document.createElement('p');
       p.className = 'abyss-line';
       p.textContent = lines[i];
-      abyss.appendChild(p);
-      if (sfx) sfx.hit();
+      box.appendChild(p);
+      if (s) s.hit();
       await wait(900);
     }
-    await wait(1600);
-    location.href = entry.page;
+    await wait(900);
+
+    // 5. ハスターが現れる
+    box.classList.add('fade');
+    abyss.classList.add('risen');
+    if (s) s.hit();
+    vibrate([400, 100, 400]);
+    await wait(3500);
+    var btn = $('#back-device');
+    btn.textContent = CFG.hastur.back;
+    btn.classList.add('show');
   }
+
+  $('#back-device').addEventListener('click', function () {
+    location.href = location.pathname;
+  });
 
   // ひびと破片の形（衝撃点から放射状＋2重の輪）
   function makeGeometry() {
@@ -351,6 +488,31 @@
         }
       },
       hit: function () { thump(ctx.currentTime, 0.6); },
+      radio: function () {
+        // ラジオの雑音（止める関数を返す）
+        var t = ctx.currentTime, n = noise(30), f = ctx.createBiquadFilter(), g = ctx.createGain();
+        f.type = 'bandpass'; f.frequency.value = 1800; f.Q.value = 0.7;
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(0.09, t + 0.3);
+        n.loop = true; n.connect(f); f.connect(g); g.connect(master); n.start(t);
+        burst(t, 0.25, 'highpass', 1500, 0.5);
+        return function () {
+          var e = ctx.currentTime;
+          g.gain.cancelScheduledValues(e);
+          g.gain.setValueAtTime(g.gain.value, e);
+          g.gain.exponentialRampToValueAtTime(0.0001, e + 0.6);
+          n.stop(e + 0.7);
+        };
+      },
+      chime: function () {
+        var t = ctx.currentTime;
+        [523.3, 659.3, 784, 1046.5].forEach(function (f, i) {
+          var o = ctx.createOscillator();
+          o.type = 'sine'; o.frequency.value = f;
+          o.connect(env(0.25, t + i * 0.12, 1.6));
+          o.start(t + i * 0.12); o.stop(t + i * 0.12 + 1.7);
+        });
+      },
     };
   }
 })();
