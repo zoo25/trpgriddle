@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>オカルト装置</title>
+<script src="js/curse.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Yuji+Boku&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="stage" class="stage">
+  <main class="device">
+    <header class="device-head">
+      <p class="device-sub">OCCULT DEVICE</p>
+      <h1 id="title" class="device-title">オカルト装置</h1>
+    </header>
+
+    <!-- OC番号 -->
+    <section id="view-top" class="view active">
+      <form id="oc-form" autocomplete="off">
+        <label class="label" for="oc">OC番号</label>
+        <input id="oc" class="display" type="text" inputmode="numeric" maxlength="6" placeholder="---" enterkeyhint="go">
+        <button type="submit">照合</button>
+      </form>
+      <p id="oc-msg" class="message" aria-live="polite"></p>
+    </section>
+
+    <!-- 手がかりとキーワード -->
+    <section id="view-clue" class="view">
+      <p id="clue-code" class="code-tag"></p>
+      <p id="clue-text" class="clue"></p>
+      <form id="key-form" autocomplete="off">
+        <label class="label" for="key">キーワード</label>
+        <input id="key" class="display key" type="text" placeholder="ひらがなで入力" enterkeyhint="go" autocapitalize="off" spellcheck="false">
+        <button type="submit">入力</button>
+      </form>
+      <p id="key-msg" class="message" aria-live="polite"></p>
+      <button type="button" class="link" data-go="top">← OC番号の入力へ戻る</button>
+    </section>
+
+    <!-- 謎の男の声 -->
+    <section id="view-voice" class="view">
+      <p class="code-tag">RECEIVING</p>
+      <div id="bars" class="bars"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+      <p id="subtitle" class="subtitle"></p>
+      <button type="button" id="replay">もう一度聞く</button>
+      <button type="button" class="link" data-go="top">← OC番号の入力へ戻る</button>
+    </section>
+
+    <!-- クリア -->
+    <section id="view-clear" class="view">
+      <p class="clear-text">クリア</p>
+    </section>
+  </main>
+  <svg id="cracks" class="cracks" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg>
+</div>
+
+<!-- ハスター顕現 -->
+<div id="abyss" class="abyss">
+  <div id="abyss-lines" class="abyss-lines"></div>
+  <div id="hastur" class="hastur" aria-hidden="true">
+    <svg viewBox="0 0 200 320" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <radialGradient id="hglow" cx="50%" cy="38%" r="60%">
+          <stop offset="0" stop-color="#e8c200" stop-opacity=".45"/>
+          <stop offset="1" stop-color="#e8c200" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="hrobe" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#3a3000"/>
+          <stop offset=".35" stop-color="#c29c00"/>
+          <stop offset="1" stop-color="#4a3a00"/>
+        </linearGradient>
+      </defs>
+      <ellipse cx="100" cy="130" rx="110" ry="160" fill="url(#hglow)"/>
+      <g fill="none" stroke="#2a2810" stroke-width="7" stroke-linecap="round">
+        <path class="t t1" d="M70 245 C 50 280, 30 270, 18 312"/>
+        <path class="t t2" d="M90 252 C 85 285, 70 295, 76 320"/>
+        <path class="t t3" d="M112 252 C 120 285, 135 290, 128 320"/>
+        <path class="t t4" d="M132 245 C 155 270, 172 280, 184 312"/>
+      </g>
+      <path fill="url(#hrobe)" d="M100 40 C 70 45, 62 80, 60 110 C 50 160, 35 210, 30 255 L 42 245 L 50 262 L 62 248 L 72 266 L 84 250 L 96 268 L 108 251 L 120 267 L 132 249 L 144 264 L 155 247 L 166 258 L 170 245 C 165 200, 150 160, 140 110 C 138 80, 130 45, 100 40 Z"/>
+      <g stroke="#3a2f00" stroke-width="1.5" opacity=".6" fill="none">
+        <path d="M80 130 C 75 180, 65 220, 58 255"/><path d="M100 125 L100 262"/><path d="M120 130 C 125 180, 138 220, 146 252"/>
+      </g>
+      <path fill="#120d00" d="M100 52 C 80 55, 74 78, 74 100 C 80 120, 120 120, 126 100 C 126 78, 120 55, 100 52 Z"/>
+      <path fill="#e9e2cc" d="M100 66 C 88 67, 84 80, 85 92 C 87 106, 95 114, 100 114 C 105 114, 113 106, 115 92 C 116 80, 112 67, 100 66 Z"/>
+      <path fill="#000" d="M89 86 Q94 81 98 87 Q94 89 89 86 Z"/>
+      <path fill="#000" d="M102 87 Q106 81 111 86 Q106 89 102 87 Z"/>
+      <circle class="pupil" cx="94" cy="86" r="1.2" fill="#ffd400"/>
+      <circle class="pupil" cx="106" cy="86" r="1.2" fill="#ffd400"/>
+    </svg>
+  </div>
+  <button type="button" id="back-device" class="abyss-btn"></button>
+</div>
+
+<span style="font-family:'Yuji Boku';position:absolute;opacity:0;pointer-events:none">いあはすたあ黄衣ノ王ハ顕現シタ装置ニ戻ルソレハチガウムダハスター</span>
+<script src="js/config.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
