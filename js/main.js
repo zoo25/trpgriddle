@@ -193,6 +193,30 @@
     await wait(1200);
     document.body.classList.remove('cleansing');
     locked = false;
+
+    // 結末の文
+    var C = CFG.clear, ending = $('#ending');
+    ending.innerHTML = '';
+    for (var i = 0; i < C.paragraphs.length; i++) {
+      var p = document.createElement('p');
+      p.textContent = C.paragraphs[i];
+      ending.appendChild(p);
+      await wait(1800);
+    }
+    if (C.credit) {
+      var c = document.createElement('p');
+      c.className = 'credit';
+      c.textContent = C.credit;
+      ending.appendChild(c);
+    }
+
+    // 最後の余韻（一度だけ、うっすら）
+    if (C.afterglow) {
+      await wait(C.afterglowDelay || 15000);
+      var ag = $('#afterglow');
+      ag.textContent = C.afterglow;
+      ag.classList.add('show');
+    }
   }
 
   // ---------- ハスター顕現 ----------

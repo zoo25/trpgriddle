@@ -29,6 +29,7 @@ body {
   padding: 20px;
   background: radial-gradient(ellipse at 50% 30%, #23262b 0%, var(--bg) 70%);
   overflow: hidden; z-index: 0;
+  overflow-y: auto;
 }
 .stage-clone { position: absolute; }
 
@@ -117,9 +118,23 @@ button.link {
 
 /* クリア */
 .clear-text {
-  text-align: center; font-size: 56px; font-weight: 800; letter-spacing: .3em; padding: 30px 0 20px calc(.3em);
+  text-align: center; font-size: 52px; font-weight: 800; letter-spacing: .3em; padding: 10px 0 18px calc(.3em);
   color: var(--amber); text-shadow: 0 0 18px rgba(255, 176, 0, .6);
   animation: rise 1.2s ease-out both;
+}
+#view-clear { position: relative; }
+.ending { text-align: center; font-size: min(14px, 3.45vw); line-height: 1.9; word-break: auto-phrase; text-wrap: pretty; }
+.ending p { white-space: pre-line; margin-bottom: 14px; animation: fadein 1.4s ease-out both; }
+.ending p.credit { margin: 22px 0 4px; font-size: 12px; letter-spacing: .2em; color: var(--muted); }
+.afterglow {
+  position: absolute; left: 0; right: 0; bottom: -46px; text-align: center;
+  font-family: var(--horror-font); font-size: 13px; letter-spacing: .2em; color: #b89a00;
+  opacity: 0; pointer-events: none;
+}
+.afterglow.show { animation: afterglow 5s ease-in-out forwards; }
+@keyframes afterglow {
+  0% { opacity: 0; } 30% { opacity: .38; } 34% { opacity: .08; } 37% { opacity: .38; }
+  70% { opacity: .3; } 100% { opacity: 0; }
 }
 
 @keyframes fadein { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
@@ -305,3 +320,7 @@ body.cleansing::after {
   opacity: 0; pointer-events: none; transition: opacity .8s;
 }
 .dm-back.show { opacity: 1; pointer-events: auto; }
+
+/* 中身が画面より長いときも上が切れないように */
+.stage { align-items: flex-start; }
+.device { margin: auto 0; }
