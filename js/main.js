@@ -112,6 +112,7 @@
     keyInput.blur();
     if (current.result === 'hastur') runHastur();
     else if (current.result === 'voice') { show('voice'); playVoice(); }
+    else if (current.result === 'badend') runBadEnd();
     else if (current.result === 'clear') runClear();
   });
 
@@ -268,6 +269,95 @@
     btn.textContent = CFG.hastur.back;
     btn.classList.add('show');
   }
+
+  // ---------- バッドエンド → 別の人物から通知 ----------
+  async function runBadEnd() {
+    locked = true;
+    var B = CFG.badend;
+    var s = sfx();
+    var stopDrone = s ? s.drone() : null;
+    vibrate([60, 40, 100]);
+
+    // 1. 装置が乗っ取られる
+    keyMsg.textContent = '';
+    document.body.classList.add('glitching');
+    scramble(title, CFG.hastur.title, 900);
+    await wait(1000);
+    document.body.classList.remove('glitching');
+
+    // 2. ハスター側の言葉
+    var be = $('#badend'), box = $('#badend-lines');
+    box.innerHTML = '';
+    be.classList.remove('sink');
+    be.classList.add('show');
+    await wait(1000);
+    for (var i = 0; i < B.lines.length; i++) {
+      var p = document.createElement('p');
+      p.className = 'badend-line';
+      p.textContent = B.lines[i];
+      box.appendChild(p);
+      if (s) s.hit();
+      vibrate(120);
+      await wait(1900);
+    }
+    await wait(1500);
+
+    // 3. 暗転して静かになる
+    be.classList.add('sink');
+    if (stopDrone) stopDrone(2.5);
+    await wait(3200);
+
+    // 4. 別の人物から通知
+    $('#notify-name').textContent = B.sender;
+    $('#notify-text').textContent = B.messages[0];
+    $('#notify').classList.add('show');
+    if (s) s.pling();
+    vibrate([100, 60, 100]);
+  }
+
+  async function openDm() {
+    var n = $('#notify');
+    if (!n.classList.contains('show')) return;
+    n.classList.remove('show');
+    var B = CFG.badend, s = sfx();
+    var dm = $('#dm'), log = $('#dm-log');
+    $('#dm-name').textContent = B.sender;
+    log.innerHTML = '';
+    $('#dm-back').textContent = B.back;
+    $('#dm-back').classList.remove('show');
+    dm.classList.add('show');
+    await wait(600);
+    for (var i = 0; i < B.messages.length; i++) {
+      var typing = document.createElement('div');
+      typing.className = 'dm-bubble typing';
+      typing.innerHTML = '<i></i><i></i><i></i>';
+      log.appendChild(typing);
+      await wait(Math.min(800 + B.messages[i].length * 60, 2400));
+      typing.remove();
+      var b = document.createElement('div');
+      b.className = 'dm-bubble';
+      b.textContent = B.messages[i];
+      log.appendChild(b);
+      if (s) s.pling();
+      await wait(500);
+    }
+    await wait(800);
+    $('#dm-back').classList.add('show');
+  }
+  $('#notify').addEventListener('click', openDm);
+
+  $('#dm-back').addEventListener('click', function () {
+    $('#dm').classList.remove('show');
+    $('#badend').classList.remove('show');
+    setTimeout(function () {
+      $('#badend').classList.remove('sink');
+      $('#badend-lines').innerHTML = '';
+    }, 1100);
+    title.textContent = 'オカルト装置';
+    keyInput.value = '';
+    show('top');
+    locked = false;
+  });
 
   $('#back-device').addEventListener('click', function () {
     location.href = location.pathname;
@@ -462,12 +552,29 @@
         lp.type = 'lowpass'; lp.frequency.value = 380;
         g.gain.setValueAtTime(0.0001, t);
         g.gain.exponentialRampToValueAtTime(0.22, t + 1.4);
-        [55, 58.3, 110.9, 164].forEach(function (f) {
+        var oscs = [55, 58.3, 110.9, 164].map(function (f) {
           var o = ctx.createOscillator();
           o.type = 'sawtooth'; o.frequency.value = f;
           o.connect(lp); o.start(t);
+          return o;
         });
         lp.connect(g); g.connect(master);
+        return function (fade) {
+          var e = ctx.currentTime, d = fade || 1.5;
+          g.gain.cancelScheduledValues(e);
+          g.gain.setValueAtTime(Math.max(g.gain.value, 0.0001), e);
+          g.gain.exponentialRampToValueAtTime(0.0001, e + d);
+          oscs.forEach(function (o) { o.stop(e + d + 0.1); });
+        };
+      },
+      pling: function () {
+        var t = ctx.currentTime;
+        [880, 1320].forEach(function (f, i) {
+          var o = ctx.createOscillator();
+          o.type = 'sine'; o.frequency.value = f;
+          o.connect(env(0.22, t + i * 0.09, 0.3));
+          o.start(t + i * 0.09); o.stop(t + i * 0.09 + 0.35);
+        });
       },
       crack: function () {
         var t = ctx.currentTime;

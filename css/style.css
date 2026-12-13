@@ -228,3 +228,80 @@ body.cleansing::after {
   background: #fff; animation: cleanse 1.6s ease-out forwards;
 }
 @keyframes cleanse { 0% { opacity: 0; } 35% { opacity: 1; } 100% { opacity: 0; } }
+
+/* ---------- バッドエンド（110） ---------- */
+.badend {
+  position: fixed; inset: 0; z-index: 20;
+  display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(ellipse at 50% 45%, #241d00 0%, #050400 65%, #000 100%);
+  opacity: 0; pointer-events: none; transition: opacity 1s ease-in;
+}
+.badend.show { opacity: 1; pointer-events: auto; }
+.badend::before {
+  content: ""; position: absolute; inset: -50%; pointer-events: none;
+  background-image: repeating-radial-gradient(circle at 17% 32%, rgba(255, 255, 200, .05) 0 1px, transparent 1px 3px);
+  animation: grain .3s steps(3) infinite;
+}
+.badend-lines { position: relative; display: flex; flex-direction: column; align-items: center; gap: 26px; padding: 24px; transition: opacity 2.5s, filter 2.5s; }
+.badend.sink .badend-lines { opacity: 0; filter: blur(6px); }
+.badend-line {
+  font-family: var(--horror-font); font-size: min(5.8vw, 30px); white-space: nowrap;
+  color: #e0bc00; letter-spacing: .1em; text-align: center;
+  text-shadow: 0 0 14px rgba(230, 190, 0, .55), 0 0 2px #000;
+  animation: rise 1.2s ease-out both, tremble .14s steps(2) infinite;
+}
+
+/* 通知 */
+.notify {
+  position: fixed; left: 10px; right: 10px; top: calc(10px + env(safe-area-inset-top)); z-index: 30;
+  display: flex; gap: 12px; align-items: center;
+  padding: 12px 14px; border-radius: 18px;
+  background: rgba(245, 245, 247, .96); color: #111; cursor: pointer;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .5);
+  font-family: "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif;
+  transform: translateY(-160%); transition: transform .45s cubic-bezier(.2, .9, .3, 1.15);
+}
+.notify.show { transform: none; animation: nudge 2.4s ease-in-out 1.2s infinite; }
+@keyframes nudge { 0%, 85%, 100% { translate: 0 0; } 90% { translate: 0 4px; } 95% { translate: 0 0; } }
+.notify-icon { flex: none; width: 40px; height: 40px; border-radius: 10px; background: #4caf50; display: flex; align-items: center; justify-content: center; }
+.notify-icon svg { width: 22px; height: 22px; fill: #fff; }
+.notify-body { flex: 1; min-width: 0; }
+.notify-top { display: flex; justify-content: space-between; font-size: 13px; }
+.notify-top span { color: #888; font-size: 12px; }
+.notify-body p { font-size: 14px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* メッセージ画面 */
+.dm {
+  position: fixed; inset: 0; z-index: 25;
+  display: flex; flex-direction: column;
+  background: #dfe6ee; color: #1d2126;
+  font-family: "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif;
+  transform: translateY(100%); transition: transform .4s ease-out;
+}
+.dm.show { transform: none; }
+.dm-head {
+  flex: none; display: flex; align-items: center; gap: 10px;
+  padding: calc(12px + env(safe-area-inset-top)) 16px 12px;
+  background: #2b3440; color: #fff; font-size: 17px; font-weight: 700;
+}
+.dm-avatar {
+  width: 30px; height: 30px; border-radius: 50%;
+  background: radial-gradient(circle at 50% 38%, #5b6573 0 7px, transparent 8px),
+              radial-gradient(ellipse at 50% 100%, #5b6573 0 12px, transparent 13px), #aeb8c4;
+}
+.dm-log { flex: 1; overflow-y: auto; padding: 18px 14px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.dm-bubble {
+  max-width: 78%; padding: 10px 14px; border-radius: 18px; border-top-left-radius: 4px;
+  background: #fff; font-size: 16px; line-height: 1.55; animation: fadein .25s ease-out;
+}
+.dm-bubble.typing { display: flex; gap: 4px; padding: 14px; }
+.dm-bubble.typing i { width: 7px; height: 7px; border-radius: 50%; background: #a9b3bf; animation: dmdot 1s infinite; }
+.dm-bubble.typing i:nth-child(2) { animation-delay: .15s; }
+.dm-bubble.typing i:nth-child(3) { animation-delay: .3s; }
+@keyframes dmdot { 0%, 60%, 100% { transform: none; opacity: .5; } 30% { transform: translateY(-4px); opacity: 1; } }
+.dm-back {
+  flex: none; margin: 0 16px calc(16px + env(safe-area-inset-bottom));
+  background: #2b3440; color: #fff; box-shadow: none; letter-spacing: .1em;
+  opacity: 0; pointer-events: none; transition: opacity .8s;
+}
+.dm-back.show { opacity: 1; pointer-events: auto; }
